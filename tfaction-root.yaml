@@ -1,5 +1,8 @@
 plan_workflow_name: test.yaml
 provider_allowlist:
   enabled: true
+  lock_file:
+    # Temporarily read the lock file from this branch, because the lock file format changed
+    ref: provider-allowlist-h1-per-platform
 target_groups:
   - working_directory: example
