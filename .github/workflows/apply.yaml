@@ -3,119 +3,48 @@ name: apply
 on:
   push:
     branches: [main]
-env:
-  TFACTION_IS_APPLY: "true"
 jobs:
   apply:
     timeout-minutes: 30
-    name: "apply (foo)"
     runs-on: ubuntu-24.04
-    env:
-      TFACTION_TARGET: foo
-      TFACTION_WORKING_DIR: foo
-      TFACTION_JOB_TYPE: terraform
     permissions:
-      id-token: write # For OIDC
-      contents: read # To checkout a private repository
+      contents: read
+    env:
+      TFACTION_JOB_TYPE: terraform
+      TFACTION_WORKING_DIR: example
+      TFACTION_TARGET: example
+      TFACTION_IS_APPLY: "true"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-
-      - name: Generate token for aqua-installer
-        # CHECK: Maybe you can replace this with ${{github.token}}.
-        # It's up to you.
-        id: aqua_installer_token
-        uses: tibdex/github-app-token@3beb63f4bd073e61482598c45c71c1019b59b73a # v2.1.0
+      - name: Skip if the root module doesn't exist
+        id: exist
+        run: |
+          if [ -f example/main.tf ]; then
+            echo "exist=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/create-github-app-token@29824e69f54612133e76f7eaac726eef6c875baf # v2.2.1
+        if: steps.exist.outputs.exist == 'true'
+        id: token
         with:
-          app_id: ${{ vars.APP_ID }}
-          private_key: ${{ secrets.APP_PRIVATE_KEY }}
-          permissions: >-
-            {
-              "contents": "read"
-            }
-          repositories: >-
-            [
-              "${{github.event.repository.name}}"
-            ]
-
-      - uses: aquaproj/aqua-installer@5e54e5cee8a95ee2ce7c04cb993da6dfad13e59c # v3.1.2
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-actions: read
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: suzuki-shunsuke/tfaction@pr/4659
+        if: steps.exist.outputs.exist == 'true'
         with:
-          aqua_version: v2.66.1
-        env:
-          AQUA_GITHUB_TOKEN: ${{ steps.aqua_installer_token.outputs.token }}
-
-      - name: Generate token for setup
-        id: setup_token
-        uses: tibdex/github-app-token@3beb63f4bd073e61482598c45c71c1019b59b73a # v2.1.0
+          action: setup
+          github_token: ${{ steps.token.outputs.token }}
+      - uses: suzuki-shunsuke/tfaction@pr/4659
+        if: steps.exist.outputs.exist == 'true'
         with:
-          app_id: ${{ vars.APP_ID }}
-          private_key: ${{ secrets.APP_PRIVATE_KEY }}
-          # pull_requests:write - Post comments
-          # issues:write - Update drift issues
-          permissions: >-
-            {
-              "pull_requests": "write",
-              "issues": "write"
-            }
-          repositories: >-
-            [
-              "${{github.event.repository.name}}"
-            ]
-
-      - name: Set up
-        uses: suzuki-shunsuke/tfaction/setup@98cdb1548f3638f49ed35a88dac04b46ad65478e # v1.15.2
+          action: terraform-init
+          github_token: ${{ steps.token.outputs.token }}
+      - uses: suzuki-shunsuke/tfaction@pr/4659
+        if: steps.exist.outputs.exist == 'true'
         with:
-          github_token: ${{ steps.setup_token.outputs.token }}
-          ssh_key: ${{ secrets.TERRAFORM_PRIVATE_MODULE_SSH_KEY }} # This isn't needed if you don't use SSH key to checkout private Terraform Modules
-        env:
-          TF_TOKEN_app_terraform_io: ${{secrets.TFE_TOKEN}}
-
-      - name: Generate token for apply
-        id: apply_token
-        uses: tibdex/github-app-token@3beb63f4bd073e61482598c45c71c1019b59b73a # v2.1.0
-        with:
-          app_id: ${{ vars.APP_ID }}
-          private_key: ${{ secrets.APP_PRIVATE_KEY }}
-          # pull_requests:write - Post comments
-          # contents:write - Update related pull requests
-          permissions: >-
-            {
-              "pull_requests": "write",
-              "contents": "write"
-            }
-          repositories: >-
-            [
-              "${{github.event.repository.name}}"
-            ]
-
-      - name: Apply
-        uses: suzuki-shunsuke/tfaction/apply@98cdb1548f3638f49ed35a88dac04b46ad65478e # v1.15.2
-        with:
-          github_token: ${{ steps.apply_token.outputs.token }}
-
-      - name: Generate token for creating follow up pr
-        id: follow_up_pr_token
-        if: failure()
-        uses: tibdex/github-app-token@3beb63f4bd073e61482598c45c71c1019b59b73a # v2.1.0
-        with:
-          app_id: ${{ vars.APP_ID }}
-          private_key: ${{ secrets.APP_PRIVATE_KEY }}
-          # contents:write - Push commits
-          # pull_requests:write - Create a pull request
-          permissions: >-
-            {
-              "contents": "write",
-              "pull_requests": "write"
-            }
-          repositories: >-
-            [
-              "${{github.event.repository.name}}"
-            ]
-
-      - uses: suzuki-shunsuke/tfaction/create-follow-up-pr@pr/2431
-        if: failure()
-        with:
-          github_token: ${{steps.follow_up_pr_token.outputs.token}}
-        env:
-          TFACTION_DEBUG: "true"
+          action: apply
+          github_token: ${{ steps.token.outputs.token }}

@@ -1,0 +1,8 @@
+platforms:
+  - linux_amd64
+  - darwin_arm64
+providers:
+  - provider: registry.terraform.io/hashicorp/null
+    versions:
+      - "3.2.2"
+      - "3.2.3"
