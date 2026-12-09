@@ -1,9 +1,5 @@
 plan_workflow_name: test.yaml
 provider_allowlist:
   enabled: true
-  lock_file:
-    # Temporarily read the lock file from this pull request's branch,
-    # because the default branch doesn't have tf-provider-allowlist-lock.yaml yet
-    ref: provider-allowlist-rename
 target_groups:
   - working_directory: example
