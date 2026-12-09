@@ -1,19 +1,5 @@
----
-plan_workflow_name: test # Mandatory
-follow_up_pr_group_label:
+plan_workflow_name: test.yaml
+provider_allowlist:
   enabled: true
-  prefix: pr/
-tflint:
-  fix: true
-drift_detection:
-  minimum_detection_interval: 120 # 120 hours (5 days)
-  num_of_issues: 3 # 3 working directories are checked per workflow run. By default 1 working directory is checked.
 target_groups:
-  - working_directory: "terragrunt"
-    target: "terragrunt"
-    terraform_command: terragrunt
-    env:
-      TERRAGRUNT_TFPATH: "tofu"
-      TERRAGRUNT_LOG_DISABLE: "true"
-  - working_directory: "foo"
-    target: "foo"
+  - working_directory: example
