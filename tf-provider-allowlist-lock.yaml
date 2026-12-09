@@ -2,6 +2,7 @@
 platforms:
   - "darwin_arm64"
   - "linux_amd64"
+  - "windows_amd64"
 providers:
   - provider: "registry.terraform.io/hashicorp/null"
     versions:
@@ -22,6 +23,7 @@ providers:
         h1:
           darwin_arm64: "h1:IMVAUHKoydFrlPrl9OzasDnw/8ntZFerCC9iXw1rXQY="
           linux_amd64: "h1:zT1ZbegaAYHwQa+QwIFugArWikRJI9dqohj8xb0GY88="
+          windows_amd64: "h1:m467k2tZ9cdFFgHW7LPBK2GLPH43LC6wc3ppxr8yvoE="
       - version: "3.2.3"
         zh:
           - "zh:22d062e5278d872fe7aed834f5577ba0a5afe34a3bdac2b81f828d8d3e6706d2"
@@ -39,6 +41,7 @@ providers:
         h1:
           darwin_arm64: "h1:I0Um8UkrMUb81Fxq/dxbr3HLP2cecTH2WMJiwKSrwQY="
           linux_amd64: "h1:+AnORRgFbRO6qqcfaQyeX80W0eX3VmjadjnUFUJTiXo="
+          windows_amd64: "h1:zxoDtu918XPWJ/Y6s4aFrZydn6SfqkRc5Ax1ZLnC6Ew="
       - version: "3.2.4"
         zh:
           - "zh:59f6b52ab4ff35739647f9509ee6d93d7c032985d9f8c6237d1f8a59471bbbe2"
@@ -56,3 +59,4 @@ providers:
         h1:
           darwin_arm64: "h1:L5V05xwp/Gto1leRryuesxjMfgZwjb7oool4WS1UEFQ="
           linux_amd64: "h1:hkf5w5B6q8e2A42ND2CjAvgvSN3puAosDmOJb3zCVQM="
+          windows_amd64: "h1:+Ag4hSb4qQjNtAS6gj2+gsGl7v0iB/Bif6zZZU8lXsw="
