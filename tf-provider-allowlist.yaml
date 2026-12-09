@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfaction/refs/heads/pr/4659/schema/tf-provider-allowlist.json
 platforms:
   - linux_amd64
   - darwin_arm64
