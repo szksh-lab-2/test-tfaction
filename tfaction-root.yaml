@@ -3,3 +3,4 @@ provider_allowlist:
   enabled: true
 target_groups:
   - working_directory: example
+  - working_directory: terragrunt

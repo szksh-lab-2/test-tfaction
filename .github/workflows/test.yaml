@@ -20,21 +20,28 @@ jobs:
       - uses: aquaproj/aqua-installer@c4b4103e24fc1a5271e45efb5e80190c7871362a # v4.2.0
         with:
           aqua_version: v2.66.1
-      - uses: suzuki-shunsuke/tfaction@pr/4659
+      - uses: suzuki-shunsuke/tfaction@pr/4693
         with:
           action: generate-provider-lock
           github_token: ${{ steps.token.outputs.token }}
 
   plan:
+    name: "plan (${{matrix.target}})"
     needs: generate-provider-lock
     timeout-minutes: 30
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - example
+          - terragrunt
     env:
       TFACTION_JOB_TYPE: terraform
-      TFACTION_WORKING_DIR: example
-      TFACTION_TARGET: example
+      TFACTION_WORKING_DIR: ${{matrix.target}}
+      TFACTION_TARGET: ${{matrix.target}}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -42,7 +49,7 @@ jobs:
       - name: Skip if the root module doesn't exist
         id: exist
         run: |
-          if [ -f example/main.tf ]; then
+          if [ -f "$TFACTION_WORKING_DIR/main.tf" ]; then
             echo "exist=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
@@ -53,17 +60,17 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
-      - uses: suzuki-shunsuke/tfaction@pr/4659
+      - uses: suzuki-shunsuke/tfaction@pr/4693
         if: steps.exist.outputs.exist == 'true'
         with:
           action: setup
           github_token: ${{ steps.token.outputs.token }}
-      - uses: suzuki-shunsuke/tfaction@pr/4659
+      - uses: suzuki-shunsuke/tfaction@pr/4693
         if: steps.exist.outputs.exist == 'true'
         with:
           action: terraform-init
           github_token: ${{ steps.token.outputs.token }}
-      - uses: suzuki-shunsuke/tfaction@pr/4659
+      - uses: suzuki-shunsuke/tfaction@pr/4693
         if: steps.exist.outputs.exist == 'true'
         with:
           action: plan
