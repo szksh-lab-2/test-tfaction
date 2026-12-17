@@ -1,8 +1,11 @@
 ---
 name: test
-on: pull_request
+on:
+  pull_request: {}
+  workflow_dispatch: {}
 jobs:
   generate-provider-lock:
+    if: github.event_name == 'pull_request'
     timeout-minutes: 15
     runs-on: ubuntu-24.04
     permissions:
@@ -20,7 +23,7 @@ jobs:
       - uses: aquaproj/aqua-installer@c4b4103e24fc1a5271e45efb5e80190c7871362a # v4.2.0
         with:
           aqua_version: v2.66.1
-      - uses: suzuki-shunsuke/tfaction@pr/4659
+      - uses: suzuki-shunsuke/tfaction@pr/4704
         with:
           action: generate-provider-lock
           github_token: ${{ steps.token.outputs.token }}
@@ -53,18 +56,78 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
-      - uses: suzuki-shunsuke/tfaction@pr/4659
+      - uses: suzuki-shunsuke/tfaction@pr/4704
         if: steps.exist.outputs.exist == 'true'
         with:
           action: setup
           github_token: ${{ steps.token.outputs.token }}
-      - uses: suzuki-shunsuke/tfaction@pr/4659
+      - uses: suzuki-shunsuke/tfaction@pr/4704
         if: steps.exist.outputs.exist == 'true'
         with:
           action: terraform-init
           github_token: ${{ steps.token.outputs.token }}
-      - uses: suzuki-shunsuke/tfaction@pr/4659
+      - uses: suzuki-shunsuke/tfaction@pr/4704
         if: steps.exist.outputs.exist == 'true'
         with:
           action: plan
           github_token: ${{ steps.token.outputs.token }}
+
+  module:
+    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - modules/untracked
+          - modules/tracked
+          - modules/denied
+    env:
+      TFACTION_JOB_TYPE: terraform
+      TFACTION_WORKING_DIR: ${{ matrix.module }}
+      TFACTION_TARGET: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        id: token
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: aquaproj/aqua-installer@c4b4103e24fc1a5271e45efb5e80190c7871362a # v4.2.0
+        with:
+          aqua_version: v2.66.1
+      - uses: suzuki-shunsuke/tfaction@pr/4704
+        with:
+          action: setup
+          github_token: ${{ steps.token.outputs.token }}
+      - uses: suzuki-shunsuke/tfaction@pr/4704
+        with:
+          action: terraform-init
+          github_token: ${{ steps.token.outputs.token }}
+      - name: Show the lock file and git status after terraform-init
+        if: always()
+        run: |
+          git status --short --untracked-files=all
+          cat .terraform.lock.hcl || echo ".terraform.lock.hcl doesn't exist"
+        working-directory: ${{ matrix.module }}
+      - uses: suzuki-shunsuke/tfaction@pr/4704
+        if: github.event_name == 'pull_request'
+        with:
+          action: test
+          github_token: ${{ steps.token.outputs.token }}
+      # A step added by users. It must use the lock file left by terraform-init
+      - name: terraform validate
+        run: terraform validate
+        working-directory: ${{ matrix.module }}
+      - name: Show the lock file and git status at the end
+        if: always()
+        run: |
+          git status --short --untracked-files=all
+          cat .terraform.lock.hcl || echo ".terraform.lock.hcl doesn't exist"
+        working-directory: ${{ matrix.module }}
